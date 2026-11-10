@@ -2,10 +2,11 @@ name: BTC Alert Bot
 
 on:
   schedule:
-    # Roda de 4 em 4 horas, nos minutos 05 (para garantir que o candle de 4h já fechou)
-    # O GitHub usa UTC. 00:05 UTC = 21:05 BRT, etc.
     - cron: '5 */4 * * *'
-  workflow_dispatch: # Permite rodar manualmente clicando num botão
+  workflow_dispatch:
+
+permissions:
+  contents: write # Permite que o bot salve o state.json no repositório
 
 jobs:
   run-bot:
@@ -27,3 +28,11 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python bot.py
+
+      - name: Salvar estado do Paper Trading
+        run: |
+          git config --global user.name 'Bot GitHub'
+          git config --global user.email 'bot@github.com'
+          git add state.json
+          git commit -m "Atualizando histórico Paper Trading [skip ci]" || exit 0
+          git push
