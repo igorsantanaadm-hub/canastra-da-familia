@@ -14,17 +14,23 @@ LIMIT = 200
 STATE_FILE = "state.json"
 
 def load_state():
-    if os.path.exists(STATE_FILE):
-        with open(STATE_FILE, 'r') as f:
-            return json.load(f)
-    return {
-        "balance_brl": 100.0,   # Simulando que você separou R$ 100 para BRL
-        "balance_btc": 0.00024, # Simulando que você tem R$ 100 em BTC
+    state = {
+        "balance_brl": 100.0,   
+        "balance_btc": 0.00024, 
         "alerts_today": 0,
         "last_alert_date": "",
-        "last_signal_type": "", # Evita alertas repetidos
+        "last_signal_type": "", 
         "trades": []
     }
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, 'r') as f:
+                saved_state = json.load(f)
+                # Atualiza o state com o que foi salvo, mantendo os padrões se faltar algo
+                state.update(saved_state)
+        except Exception as e:
+            print(f"Erro ao ler state.json: {e}. Usando estado padrão.")
+    return state
 
 def save_state(state):
     with open(STATE_FILE, 'w') as f:
@@ -42,6 +48,9 @@ def get_binance_data():
         sys.exit(1)
     
     df = pd.DataFrame(response.json(), columns=['timestamp', 'open', 'high', 'low', 'close', 'volume', 'close_time', 'qav', 'num_trades', 'taker_base_vol', 'taker_quote_vol', 'ignore'])
+    df['open'] = df['open'].astype(float)
+    df['high'] = df['high'].astype(float)
+    df['low'] = df['low'].astype(float)
     df['close'] = df['close'].astype(float)
     df['volume'] = df['volume'].astype(float)
     return df
@@ -56,6 +65,18 @@ def calculate_indicators(df):
     
     # EMA200
     df['EMA200'] = df['close'].ewm(span=200, adjust=False).mean()
+    
+    # Filtro de Volume (Média de 20 períodos)
+    df['VOL_MA20'] = df['volume'].rolling(window=20).mean()
+    
+    # ATR (Average True Range) de 14 períodos
+    df['TR'] = pd.concat([
+        df['high'] - df['low'],
+        (df['high'] - df['close'].shift()).abs(),
+        (df['low'] - df['close'].shift()).abs()
+    ], axis=1).max(axis=1)
+    df['ATR'] = df['TR'].rolling(window=14).mean()
+    
     return df
 
 def check_signals(df, state):
@@ -68,42 +89,62 @@ def check_signals(df, state):
         state['alerts_today'] = 0
         state['last_alert_date'] = today
         
-    print(f"Preço: R$ {price:,.2f} | RSI: {last['RSI']:.1f} | EMA200: R$ {last['EMA200']:,.2f}")
+    print(f"Preço: R$ {price:,.2f} | RSI: {last['RSI']:.1f} | Vol: {last['volume']:.0f} | VolMA: {last['VOL_MA20']:.0f} | ATR: {last['ATR']:.2f}")
 
     if state['alerts_today'] >= 3:
         print("Limite de alertas diários atingido.")
         return state
 
-    # RESET do estado de sinal se o RSI normalizar (evita spam)
+    # Reset do estado de sinal se o RSI normalizar
     if 40 <= last['RSI'] <= 60:
         state['last_signal_type'] = ""
 
-    # --- OPÇÃO C: SINAL DE COMPRA (Promoção) ---
-    # RSI abaixo de 30, independente da EMA200
+    # Filtro de Volume: Volume atual deve ser pelo menos 20% maior que a média de 20 períodos
+    volume_confirmado = last['volume'] > (last['VOL_MA20'] * 1.2)
+
+    # --- OPÇÃO C: SINAL DE COMPRA (Promoção / RSI) ---
     if last['RSI'] < 30 and state['last_signal_type'] != "BUY_RSI":
-        msg = f"🟢 *SINAL DE COMPRA (Oportunidade)* — BTC/BRL\n"
-        msg += f"Preço: R$ {price:,.2f}\nRSI: {last['RSI']:.1f} (Sobrevendido)\n"
-        msg += f"Tendência: {'Alta' if price > last['EMA200'] else 'Baixa'}\n"
-        msg += f"💡 *Sugestão:* Comprar com 20% do seu saldo em BRL.\n"
+        if not volume_confirmado:
+            print("RSI baixo, mas volume fraco. Ignorando falso sinal.")
+            return state
+
+        # Cálculo do Stop Loss via ATR (Preço - 2 * ATR)
+        stop_loss = price - (2 * last['ATR'])
         
-        buy_amount = 20.0 # Simulando R$ 20
+        msg = f"🟢 *SINAL DE COMPRA (Oportunidade)* — BTC/BRL\n"
+        msg += f"Preço: R$ {price:,.2f}\n"
+        msg += f"RSI: {last['RSI']:.1f} (Sobrevendido)\n"
+        msg += f"Volume: Alto (Confirmado 📊)\n"
+        msg += f"Tendência: {'Alta' if price > last['EMA200'] else 'Baixa'}\n\n"
+        msg += f"💡 *Sugestão:* Comprar com 20% do saldo em BRL.\n"
+        msg += f"🛑 *Stop Loss (ATR):* Vender se cair para R$ {stop_loss:,.2f}\n"
+        
+        buy_amount = 20.0 
         btc_bought = buy_amount / price
         state['balance_brl'] -= buy_amount
         state['balance_btc'] += btc_bought
         state['last_signal_type'] = "BUY_RSI"
         
-        msg += f"📝 *Paper Trading:* Comprou {btc_bought:.6f} BTC simulados."
+        msg += f"\n📝 *Paper Trading:* Comprou {btc_bought:.6f} BTC simulados."
         send_telegram_message(msg)
         state['alerts_today'] += 1
         print("Sinal de COMPRA (RSI) enviado!")
 
     # --- OPÇÃO C: SINAL DE COMPRA (Tendência) ---
-    # Preço acima da EMA200 e RSI em pullback (abaixo de 40)
     elif price > last['EMA200'] and last['RSI'] < 40 and state['last_signal_type'] != "BUY_TREND":
+        if not volume_confirmado:
+            print("Pullback na tendência, mas volume fraco. Ignorando.")
+            return state
+
+        stop_loss = price - (2 * last['ATR'])
+        
         msg = f"🟢 *SINAL DE COMPRA (Tendência)* — BTC/BRL\n"
-        msg += f"Preço: R$ {price:,.2f}\nRSI: {last['RSI']:.1f} (Pullback)\n"
-        msg += f"Tendência: Alta (Acima da EMA200)\n"
-        msg += f"💡 *Sugestão:* Comprar com 20% do seu saldo em BRL.\n"
+        msg += f"Preço: R$ {price:,.2f}\n"
+        msg += f"RSI: {last['RSI']:.1f} (Pullback)\n"
+        msg += f"Volume: Alto (Confirmado 📊)\n"
+        msg += f"Tendência: Alta (Acima da EMA200)\n\n"
+        msg += f"💡 *Sugestão:* Comprar com 20% do saldo em BRL.\n"
+        msg += f"🛑 *Stop Loss (ATR):* Vender se cair para R$ {stop_loss:,.2f}\n"
         
         buy_amount = 20.0
         btc_bought = buy_amount / price
@@ -111,16 +152,20 @@ def check_signals(df, state):
         state['balance_btc'] += btc_bought
         state['last_signal_type'] = "BUY_TREND"
         
-        msg += f"📝 *Paper Trading:* Comprou {btc_bought:.6f} BTC simulados."
+        msg += f"\n📝 *Paper Trading:* Comprou {btc_bought:.6f} BTC simulados."
         send_telegram_message(msg)
         state['alerts_today'] += 1
         print("Sinal de COMPRA (Tendência) enviado!")
 
     # --- SINAL DE VENDA ---
     elif price > last['EMA200'] and last['RSI'] > 70 and state['last_signal_type'] != "SELL" and state['balance_btc'] > 0:
+        stop_loss = price + (2 * last['ATR'])
+        
         msg = f"🔴 *SINAL DE VENDA PARCIAL* — BTC/BRL\n"
-        msg += f"Preço: R$ {price:,.2f}\nRSI: {last['RSI']:.1f} (Sobrecomprado)\n"
+        msg += f"Preço: R$ {price:,.2f}\n"
+        msg += f"RSI: {last['RSI']:.1f} (Sobrecomprado)\n\n"
         msg += f"💡 *Sugestão:* Vender 20% do seu BTC.\n"
+        msg += f"🛑 *Stop Loss (ATR):* Recomprar se subir para R$ {stop_loss:,.2f}\n"
         
         btc_to_sell = state['balance_btc'] * 0.20
         brl_received = btc_to_sell * price
@@ -128,7 +173,7 @@ def check_signals(df, state):
         state['balance_brl'] += brl_received
         state['last_signal_type'] = "SELL"
         
-        msg += f"📝 *Paper Trading:* Vendeu {btc_to_sell:.6f} BTC simulados."
+        msg += f"\n📝 *Paper Trading:* Vendeu {btc_to_sell:.6f} BTC simulados."
         send_telegram_message(msg)
         state['alerts_today'] += 1
         print("Sinal de VENDA enviado!")
