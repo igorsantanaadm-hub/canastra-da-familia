@@ -1,8 +1,8 @@
 {
     "balance_brl": -20.0,
     "balance_btc": 0.0005286018463841442,
-    "alerts_today": 1,
-    "last_alert_date": "2026-11-10",
+    "alerts_today": 0,
+    "last_alert_date": "2026-11-11",
     "last_signal_type": "BUY_RSI",
     "trades": []
 }
