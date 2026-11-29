@@ -125,8 +125,10 @@ function contas() {
             h('div.row-actions',
               h('a.btn.btn-sm.btn-ghost', { href: `#/partida/${c.match_id}` }, 'Abrir partida'),
               h('button.btn.btn-sm.btn-outline', { type: 'button', onclick: async () => { await remote.resolveConflict(c.id, state.user.id); toast('Conflito marcado como resolvido.'); load(); } }, 'Marcar como resolvido')))))) : null,
-        h('button.btn.btn-primary.btn-block', { type: 'button', onclick: () => createAccount(load) }, icon('plus'), 'Criar conta para familiar'),
-        h('p.muted.small', 'Contas criadas pelo painel do Supabase também aparecem aqui como "aguardando liberação". Vincule ao participante e ative.'),
+        familyCodeCard(),
+        h('details.card', h('summary', h('strong', 'Criar conta manualmente')),
+          h('button.btn.btn-outline.btn-block', { type: 'button', onclick: () => createAccount(load) }, icon('plus'), 'Criar conta para familiar'),
+          h('p.muted.small', 'Contas criadas pelo painel do Supabase também aparecem aqui como "Inativa". Vincule ao participante e ative.')),
         h('div.list', profiles.map((pr) => accountCard(pr, load))));
     } catch (e) {
       box.replaceChildren(h('p.notice.notice-error', `Não foi possível carregar as contas: ${e.message}`));
@@ -134,6 +136,37 @@ function contas() {
   };
   load();
   return box;
+}
+
+/** Admin: define o código que os familiares usam para se cadastrar sozinhos. */
+function familyCodeCard() {
+  const status = h('p.muted.small', 'Carregando…');
+  const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', minlength: 6, placeholder: 'Novo código (mín. 6 caracteres)' });
+  const err = h('p.form-error');
+  const show = (at) => { status.textContent = at ? `Código definido em ${fmtDateTime(at)}. Por segurança ele não é exibido; para mudar, defina outro.` : 'Nenhum código definido: ninguém consegue se cadastrar sozinho ainda.'; };
+  remote.familyCodeInfo().then(show).catch((e) => { status.textContent = e.message; });
+  const btn = h('button.btn.btn-primary', { type: 'submit' }, 'Salvar código');
+  return h('section.card',
+    h('h2', icon('key'), 'Código da família'),
+    h('p', 'Familiares criam a própria conta no app e digitam este código para entrar. Envie-o só no grupo da família.'),
+    status,
+    h('form.two-col', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        err.textContent = '';
+        const code = input.value.trim();
+        if (code.length < 6) { err.textContent = 'Use pelo menos 6 caracteres.'; return; }
+        busy(btn, true, 'Salvando…');
+        try {
+          await remote.setFamilyCode(code);
+          show(new Date().toISOString());
+          input.value = '';
+          toast(`Código salvo: ${code.toUpperCase()}`, 'success', 6000);
+        } catch (ex) { err.textContent = ex.message; } finally { busy(btn, false); }
+      },
+    }, input, btn),
+    err,
+    h('p.muted.small', 'Letras maiúsculas e minúsculas são tratadas como iguais. Trocar o código não afeta quem já entrou.'));
 }
 
 function teamLabel(d) {

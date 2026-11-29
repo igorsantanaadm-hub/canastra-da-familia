@@ -121,6 +121,8 @@ async function startApp() {
 function showPending() {
   app.replaceChildren(loginView.renderPendingAccount({
     email: state.user?.email,
+    profile: state.profile,
+    onJoined: () => { location.hash = '#/inicio'; location.reload(); },
     onLogout: async () => { await logout(); location.reload(); },
     onRetry: () => location.reload(),
   }));

@@ -3,7 +3,7 @@
 // ficam no IndexedDB e as chamadas ao Supabase nunca são armazenadas aqui.
 //
 // IMPORTANTE: ao publicar uma nova versão, altere VERSION.
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.2.0';
 const CACHE = `canastra-${VERSION}`;
 
 const ASSETS = [

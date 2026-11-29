@@ -83,6 +83,25 @@ export async function login(email, password) {
   return data;
 }
 
+/** Cadastro próprio (precisa do "Allow new users to sign up" ligado no Supabase). */
+export async function signUp(email, password) {
+  if (!navigator.onLine) throw new Error('É preciso estar conectado à internet para criar a conta.');
+  if (!password || password.length < 8) throw new Error('A senha deve ter pelo menos 8 caracteres.');
+  const { data, error } = await sb().auth.signUp({
+    email: email.trim(), password,
+    options: { emailRedirectTo: location.origin + location.pathname },
+  });
+  if (error) {
+    if (/signups not allowed|signup is disabled/i.test(error.message)) throw new Error('O cadastro está desativado. Peça ao administrador para criar sua conta.');
+    if (/already registered|already exists/i.test(error.message)) throw new Error('Este e-mail já tem conta. Use "Entrar" ou "Esqueci minha senha".');
+    if (/password/i.test(error.message)) throw new Error('Senha fraca: use pelo menos 8 caracteres, misturando letras e números.');
+    throw new Error(error.message);
+  }
+  if (data.session) await adoptUser(data.user);
+  // Sem sessão = o Supabase exige confirmação por e-mail.
+  return { needsConfirmation: !data.session };
+}
+
 export async function requestPasswordReset(email) {
   if (!navigator.onLine) throw new Error('A recuperação de senha exige conexão com a internet.');
   const redirectTo = location.origin + location.pathname;

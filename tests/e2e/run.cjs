@@ -282,7 +282,44 @@ function check(name, cond, info = '') {
     await page.waitForSelector('.queue-card');
     await shot('18-conflito');
 
-    // 12. Desktop
+    // 12. Cadastro próprio com código da família
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + '#/familia/contas');
+    await page.waitForSelector('input[placeholder^="Novo código"]');
+    await page.fill('input[placeholder^="Novo código"]', 'canastra2026');
+    await page.click('button:has-text("Salvar código")');
+    await until(() => mock.state.familyCode === 'CANASTRA2026');
+    check('admin define o código da família', mock.state.familyCode === 'CANASTRA2026');
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+    await ctx2.route(`${FAKE_URL}/**`, (route) => mock.handle(route));
+    const p2 = await ctx2.newPage();
+    p2.on('pageerror', (e) => errors.push(e.message));
+    await p2.goto(base);
+    await p2.click('button:has-text("Criar minha conta")');
+    await p2.fill('input[type=email]', 'tia@familia.test');
+    await p2.fill('input[autocomplete="new-password"] >> nth=0', 'segredo123');
+    await p2.fill('input[autocomplete="new-password"] >> nth=1', 'segredo123');
+    if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, '20-criar-conta.png') });
+    await p2.click('button:has-text("Criar conta")');
+    await p2.waitForSelector('input[placeholder="Código da família"]');
+    await p2.fill('input[placeholder="Código da família"]', 'errado');
+    await p2.click('button:has-text("Continuar")');
+    await p2.waitForSelector('text=Código da família incorreto.');
+    check('código errado recusado', true);
+    await p2.fill('input[placeholder="Código da família"]', ' Canastra2026 ');
+    await p2.click('button:has-text("Continuar")');
+    await p2.waitForSelector('text=Quem é você?');
+    check('Igor e Giovana (já com conta) fora da lista', !(await p2.isVisible('.chip:has-text("Igor")')) && await p2.isVisible('.chip:has-text("Laís")'));
+    await p2.click('.chip:has-text("Laís")');
+    if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, '21-quem-e-voce.png') });
+    await p2.click('button:has-text("Entrar na família")');
+    await p2.waitForSelector('.hero', { timeout: 10000 });
+    await p2.waitForFunction(() => document.querySelector('.hero')?.textContent.includes('Laís'), null, { timeout: 10000 }).catch(() => {});
+    check('novo usuário entra e vê o início', (await p2.textContent('.hero')).includes('Laís'));
+    if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, '22-novo-usuario-inicio.png') });
+    await ctx2.close();
+
+    // 13. Desktop
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.goto(base + '#/estatisticas');
     await page.waitForSelector('.stat-grid');

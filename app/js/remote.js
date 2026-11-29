@@ -131,6 +131,30 @@ export async function updateProfile(id, fields) {
   return check(await sb().from('profiles').update(fields).eq('id', id).select().single());
 }
 
+async function rpcJson(fn, args) {
+  const { data, error } = await sb().rpc(fn, args);
+  if (error) {
+    if (/could not find the function|PGRST202/i.test(`${error.message} ${error.code}`)) throw new RemoteError('O cadastro com código ainda não foi configurado no Supabase (supabase/cadastro.sql).');
+    throw new RemoteError(error.message, { network: isNetworkError(error) });
+  }
+  return data;
+}
+
+/** Cadastro próprio: nomes ainda sem conta (exige o código da família). */
+export async function listUnlinked(code) {
+  const r = await rpcJson('list_unlinked_participants', { p_code: code });
+  if (!r?.ok) throw new RemoteError(r?.error || 'Código da família incorreto.');
+  return r.people || [];
+}
+
+export async function joinFamily(code, participantId, newName) {
+  const r = await rpcJson('join_family', { p_code: code, p_participant_id: participantId || null, p_new_name: newName || null });
+  if (!r?.ok) throw new RemoteError(r?.error || 'Não foi possível entrar na família.');
+}
+
+export const setFamilyCode = (code) => rpcJson('set_family_code', { p_code: code });
+export const familyCodeInfo = () => rpcJson('family_code_info', {});
+
 /** Chama a Edge Function opcional de administração de contas. */
 export async function adminUsers(action, payload) {
   const { data, error } = await sb().functions.invoke('admin-users', { body: { action, ...payload } });

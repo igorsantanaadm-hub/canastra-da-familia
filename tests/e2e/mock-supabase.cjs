@@ -23,7 +23,7 @@ function createMock() {
   for (const u of users) {
     db.profiles.push({ id: u.id, email: u.email, role: u.role, active: true, participant_id: db.participants.find((p) => p.name === u.pname).id, created_at: now(), updated_at: now() });
   }
-  const state = { offline: false, db, users, requests: [] };
+  const state = { offline: false, db, users, requests: [], familyCode: null };
   let clock = Date.now();
   const tick = () => { clock += 1000; return new Date(clock).toISOString(); };
 
@@ -79,7 +79,39 @@ function createMock() {
       return u ? json(200, session(u).user) : json(401, { msg: 'invalid' });
     }
     if (path === '/auth/v1/logout') return json(204);
+    if (path === '/auth/v1/signup') {
+      if (users.some((x) => x.email === body.email)) return json(422, { code: 'user_already_exists', msg: 'User already registered' });
+      const u = { id: crypto.randomUUID(), email: body.email, password: body.password, role: 'familiar', pname: null };
+      users.push(u);
+      db.profiles.push({ id: u.id, email: u.email, role: 'familiar', active: false, participant_id: null, created_at: now(), updated_at: now() });
+      return json(200, session(u));
+    }
     if (path === '/auth/v1/recover') return json(200, {});
+
+    // ---------- RPC
+    const rpc = path.match(/^\/rest\/v1\/rpc\/(\w+)$/);
+    if (rpc) {
+      const u = userFromAuth(headers);
+      if (!u) return json(401, { message: 'JWT required' });
+      const prof = db.profiles.find((p) => p.id === u.id);
+      const okCode = (c) => state.familyCode && String(c || '').trim().toUpperCase() === state.familyCode;
+      switch (rpc[1]) {
+        case 'set_family_code': state.familyCode = body.p_code.trim().toUpperCase(); state.familyCodeAt = now(); return json(200, null);
+        case 'family_code_info': return json(200, prof.role === 'admin' ? state.familyCodeAt || null : null);
+        case 'list_unlinked_participants':
+          if (!okCode(body.p_code)) return json(200, { ok: false, error: 'Código da família incorreto.' });
+          return json(200, { ok: true, people: db.participants.filter((p) => p.active && !db.profiles.some((x) => x.participant_id === p.id)).map(({ id, name }) => ({ id, name })) });
+        case 'join_family': {
+          if (!okCode(body.p_code)) return json(200, { ok: false, error: 'Código da família incorreto.' });
+          let pid = body.p_participant_id;
+          if (!pid) { pid = crypto.randomUUID(); db.participants.push({ id: pid, name: body.p_new_name, active: true, photo_url: null, created_at: now(), updated_at: now() }); }
+          Object.assign(prof, { participant_id: pid, active: true });
+          u.pname = db.participants.find((p) => p.id === pid).name;
+          return json(200, { ok: true });
+        }
+        default: return json(404, { code: 'PGRST202', message: 'Could not find the function' });
+      }
+    }
 
     // ---------- REST
     const m = path.match(/^\/rest\/v1\/(\w+)$/);

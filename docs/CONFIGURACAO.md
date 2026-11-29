@@ -88,7 +88,22 @@ update public.profiles
 
 3. Abra o app e entre com esse e-mail e senha.
 
-## 6. Criar as contas dos familiares
+## 6. Cadastro próprio dos familiares (código da família)
+
+1. **SQL Editor** → execute o conteúdo de [`supabase/cadastro.sql`](../supabase/cadastro.sql).
+2. **Authentication → Sign In / Providers**:
+   * **ligue** "Allow new users to sign up";
+   * em **Email**, desligue **"Confirm email"** (o e-mail embutido do Supabase não entrega
+     para familiares sem SMTP próprio; o código da família já protege o acesso).
+3. No app, como admin: **Família → Contas → Código da família** → defina um código
+   (mín. 6 caracteres) e envie só no grupo da família.
+4. Cada familiar: abre o app → **Criar minha conta** → e-mail e senha → digita o código →
+   toca no próprio nome (ou "Não estou na lista") → pronto.
+
+Sem o código, a conta criada não acessa nada. Após 5 códigos errados, a conta fica 1 hora
+bloqueada para novas tentativas. Para desativar alguém: **Família → Contas → ✏️ → Conta ativa**.
+
+## 6b. Criar contas manualmente (alternativa)
 
 Escolha **uma** das formas:
 

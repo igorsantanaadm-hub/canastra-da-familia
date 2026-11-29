@@ -23,3 +23,10 @@ psql -q -d $DB -c "truncate auth.users cascade" >/dev/null 2>&1 || true
 FOUT=$(psql -q -d $DB -At -f fotos_test.sql 2>&1) || { echo "$FOUT"; echo "FALHOU (fotos)"; exit 1; }
 if echo "$FOUT" | grep -qE "FALHA|ERROR"; then echo "$FOUT"; echo "FALHOU (fotos)"; exit 1; fi
 echo "Fotos: $(echo "$FOUT" | grep -c 'OK') cenários OK"
+
+# Cadastro próprio com código da família
+psql -q -d $DB -v ON_ERROR_STOP=1 -f ../../supabase/cadastro.sql >/dev/null 2>&1
+psql -q -d $DB -c "truncate auth.users cascade" >/dev/null 2>&1 || true
+COUT=$(psql -q -d $DB -At -f cadastro_test.sql 2>&1) || { echo "$COUT"; echo "FALHOU (cadastro)"; exit 1; }
+if echo "$COUT" | grep -qE "FALHA|ERROR"; then echo "$COUT"; echo "FALHOU (cadastro)"; exit 1; fi
+echo "Cadastro: $(echo "$COUT" | grep -c 'NOTICE:  OK') cenários OK"
