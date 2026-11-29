@@ -378,3 +378,12 @@ insert into public.participants (name) values
   ('Igor'), ('Giovana Irina'), ('Anddré'), ('Izadora Azmynne'),
   ('Sandra Mesquita'), ('Laís'), ('Leonardo'), ('Fernando')
 on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- Keep-alive: consulta mínima chamada pelo GitHub Actions para evitar a
+-- pausa automática do plano gratuito. Não lê nenhum dado.
+-- ---------------------------------------------------------------------
+create or replace function public.ping()
+returns timestamptz language sql stable as $$ select now() $$;
+revoke all on function public.ping() from public;
+grant execute on function public.ping() to anon, authenticated;

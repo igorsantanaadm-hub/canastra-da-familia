@@ -11,9 +11,10 @@
    (guarde-a; o app não usa) e escolha a região **South America (São Paulo)**.
 3. Aguarde o projeto ficar pronto.
 
-> No plano gratuito, projetos sem uso por cerca de uma semana são **pausados**. Se o app
-> parar de sincronizar depois de muito tempo parado, entre no painel e clique em *Restore*.
-> Os dados não se perdem, e as partidas registradas no aparelho continuam na fila.
+> No plano gratuito, projetos sem uso por cerca de uma semana são **pausados**. O workflow
+> `.github/workflows/keepalive.yml` evita isso consultando o banco 2× por semana (função
+> `public.ping`, criada pelo `schema.sql`). Se mesmo assim pausar, entre no painel e clique em
+> *Restore*: os dados não se perdem, e as partidas registradas no aparelho continuam na fila.
 
 ## 2. Criar as tabelas e as regras de segurança
 

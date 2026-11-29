@@ -1,0 +1,32 @@
+# Mantém o projeto Supabase (plano gratuito) ativo: o Supabase pausa projetos
+# sem uso por ~7 dias. Duas vezes por semana este workflow faz uma consulta
+# mínima (função public.ping, que não lê nenhum dado da família).
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '23 14 * * 1,4'   # segundas e quintas, 11h23 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar o banco
+        env:
+          # Mesma URL e chave PÚBLICA que estão em app/js/config.js
+          SUPABASE_URL: https://dsyzfvxbvqkwqimlpsvn.supabase.co
+          SUPABASE_KEY: sb_publishable_fFqLyOjF3t2RPiZ4V9CYUg_3xwVhJH-
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+                 -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}'; then
+              echo; echo "Supabase ativo."; exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Supabase não respondeu. Se o projeto estiver pausado, abra o painel do Supabase e clique em Restore."
+          exit 1
