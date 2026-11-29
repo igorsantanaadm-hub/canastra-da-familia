@@ -101,7 +101,7 @@ Publique a função uma única vez:
 * **Pelo painel**: *Edge Functions → Deploy a new function → Via Editor*, nome
   **`admin-users`**, cole o conteúdo de
   [`supabase/functions/admin-users/index.ts`](../supabase/functions/admin-users/index.ts) e publique.
-* **Ou pela linha de comando**: instale a Supabase CLI e, na pasta `canastra/`:
+* **Ou pela linha de comando**: instale a Supabase CLI e, na raiz do repositório:
   `supabase login`, `supabase link --project-ref SEU_REF`, `supabase functions deploy admin-users`.
 
 Depois, no app: **Família → Contas → Criar conta para familiar** (e-mail, participante,

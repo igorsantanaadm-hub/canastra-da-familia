@@ -33,7 +33,7 @@ placar, histórico, rankings, estatísticas e confrontos — funcionando **mesmo
 ## Estrutura
 
 ```
-canastra/
+.
 ├── app/                      ← site publicado (raiz do GitHub Pages)
 │   ├── index.html
 │   ├── manifest.webmanifest  ← instalação (PWA)
@@ -68,7 +68,7 @@ canastra/
 3. **Instalar nos celulares** → [`docs/MANUAL-CELULAR.md`](docs/MANUAL-CELULAR.md)
 4. Detalhes técnicos e regras → [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)
 
-Para testar no computador: `npm run serve` e abra `http://localhost:8080`.
+Para testar no computador (na raiz do repositório): `npm run serve` e abra `http://localhost:8080`.
 
 ## Testes
 

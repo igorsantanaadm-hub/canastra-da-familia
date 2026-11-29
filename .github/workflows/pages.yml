@@ -1,11 +1,11 @@
-# Publica o app "Canastra da Família" (pasta canastra/app) no GitHub Pages.
+# Publica a pasta app/ no GitHub Pages a cada push na main (após os testes).
 # Requer: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Canastra da Família — publicar no GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ['canastra/**', '.github/workflows/canastra-pages.yml']
+    paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: canastra
+        working-directory: .
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,6 +42,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: canastra/app
+          path: app
       - id: deployment
         uses: actions/deploy-pages@v4
