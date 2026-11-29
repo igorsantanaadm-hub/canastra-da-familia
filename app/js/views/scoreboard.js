@@ -1,4 +1,5 @@
 // Placar da partida em andamento e registro do resultado.
+// Modo "draft" (padrão da nova partida): só o placar final + resultado; nada é salvo antes de encerrar.
 import { h, icon, toast, modal, confirmDialog, promptDialog, avatar, emptyState, fill } from '../ui.js';
 import { state, matchById, saveMatch, participant, isAdmin } from '../store.js';
 import { teamNames } from '../components.js';
@@ -13,7 +14,10 @@ export function render({ id }) {
     setTimeout(() => location.replace(`#/partida/${id}`), 0);
     return h('div.view');
   }
-  const m = { ...original };
+  return renderBoard({ ...original });
+}
+
+export function renderBoard(m, { draft = false, onBack = null } = {}) {
   const canEdit = isAdmin() || m.created_by === state.user?.id;
   let saveTimer = null;
   const root = h('div.view.scoreboard');
@@ -23,6 +27,7 @@ export function render({ id }) {
   const persist = async (immediate = false) => {
     clearTimeout(saveTimer);
     if (!canEdit) return;
+    if (draft && m.status !== 'finalizada') return; // rascunho: salva só ao registrar o resultado
     await saveMatch(m, { immediate });
   };
   const persistSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => persist(false), 1200); };
@@ -61,7 +66,7 @@ export function render({ id }) {
       h('header', h('span.team-label', `Equipe ${side}`), h('span.lead-mark', icon('trophy'))),
       h('ul.team-members', ids.map((pid) => h('li', avatar(participant(pid), 'sm'), participant(pid).name))),
       input,
-      h('div.add-row', add, addBtn),
+      draft ? null : h('div.add-row', add, addBtn),
       h('div.progress', h('span.progress-fill')));
   }
 
@@ -95,6 +100,7 @@ export function render({ id }) {
     let result;
     try { result = computeResult(m, kind, opts); } catch (e) { toast(e.message, 'error'); return; }
     Object.assign(m, result, { ended_at: new Date().toISOString() });
+    if (draft) m.started_at = m.ended_at;
     await persist(true);
     toast('Partida registrada!', 'success');
     location.replace(`#/partida/${m.id}`);
@@ -190,21 +196,24 @@ export function render({ id }) {
       return;
     }
     const av = availableEndings(m);
+    const verb = draft ? 'Registrar' : 'Encerrar';
+    if (draft && m.score_a === 0 && m.score_b === 0) av.empate = false;
     fill(actions,
-      av.normal ? h('button.btn.btn-primary.btn-xl.btn-block', { type: 'button', onclick: onNormal }, icon('trophy'), `Encerrar: vitória da Equipe ${m.score_a > m.score_b ? 'A' : 'B'}`) : null,
-      av.empate ? h('button.btn.btn-gold.btn-lg.btn-block', { type: 'button', onclick: onDraw }, icon('equal'), 'Encerrar com empate') : null,
+      av.normal ? h('button.btn.btn-primary.btn-xl.btn-block', { type: 'button', onclick: onNormal }, icon('trophy'), `${verb}: vitória da Equipe ${m.score_a > m.score_b ? 'A' : 'B'}`) : null,
+      av.empate ? h('button.btn.btn-gold.btn-lg.btn-block', { type: 'button', onclick: onDraw }, icon('equal'), `${verb} empate`) : null,
       h('div.end-grid',
         h('button.btn.btn-outline', { type: 'button', onclick: onExtraordinary, disabled: !av.extraordinario, title: av.extraordinario ? '' : 'Disponível antes da meta e com placar diferente' }, icon('stop'), 'Encerramento extraordinário'),
         h('button.btn.btn-outline', { type: 'button', onclick: onForfeit }, icon('flag'), 'Registrar desistência')),
-      h('button.btn.btn-link.danger', { type: 'button', onclick: onDiscard }, icon('trash'), 'Descartar partida'));
+      draft ? null : h('button.btn.btn-link.danger', { type: 'button', onclick: onDiscard }, icon('trash'), 'Descartar partida'));
   }
 
   root.append(
     h('div.page-head',
-      h('a.icon-btn', { href: '#/inicio', 'aria-label': 'Voltar' }, icon('back')),
-      h('div', h('h1', 'Placar'), h('p.muted', m.mode === 'duplas' ? 'Duplas · 2 contra 2' : 'Trios · 3 contra 3'))),
+      onBack ? h('button.icon-btn', { type: 'button', 'aria-label': 'Voltar', onclick: onBack }, icon('back'))
+        : h('a.icon-btn', { href: '#/inicio', 'aria-label': 'Voltar' }, icon('back')),
+      h('div', h('h1', draft ? 'Resultado da partida' : 'Placar'), h('p.muted', m.mode === 'duplas' ? 'Duplas · 2 contra 2' : 'Trios · 3 contra 3'))),
     status, cards,
-    h('p.muted.small.center', 'O placar é salvo automaticamente neste aparelho, mesmo sem internet.'),
+    h('p.muted.small.center', draft ? 'Digite o placar final de cada equipe e escolha como a partida terminou.' : 'O placar é salvo automaticamente neste aparelho, mesmo sem internet.'),
     actions);
   refresh();
   return root;

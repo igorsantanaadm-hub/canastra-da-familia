@@ -2,6 +2,7 @@
 import { h, icon, toast, avatar, fill } from '../ui.js';
 import { state, activeParticipants, saveMatch } from '../store.js';
 import { participantChip } from '../components.js';
+import { renderBoard } from './scoreboard.js';
 import { TEAM_SIZE, DEFAULT_TARGET, validateTeams, newMatch, toInt, fmtInt } from '../rules.js';
 
 export const live = false;
@@ -10,7 +11,7 @@ export function render() {
   const s = { step: 1, mode: null, a: [], b: [], target: DEFAULT_TARGET };
   const root = h('div.view.new-match');
 
-  const steps = ['Modalidade', 'Equipe A', 'Equipe B', 'Conferir'];
+  const steps = ['Modalidade', 'Equipe A', 'Equipe B', 'Resultado'];
   const progress = () => h('ol.steps', steps.map((label, i) => h(`li${i + 1 === s.step ? '.current' : i + 1 < s.step ? '.done' : ''}`, h('span.step-n', i + 1), h('span.step-l', label))));
 
   const header = (title, sub) => h('div.page-head',
@@ -73,30 +74,46 @@ export function render() {
     const teamBox = (team, ids) => h(`div.review-team.team-${team.toLowerCase()}`,
       h('h3', `Equipe ${team}`),
       h('ul', ids.map((id) => h('li', avatar(pmap.get(id), 'sm'), pmap.get(id)?.name))));
+    const build = () => {
+      const t = toInt(target.value);
+      if (!Number.isInteger(t) || t < 100 || t > 100000) { err.textContent = 'Meta de pontos inválida.'; return null; }
+      s.target = t;
+      return newMatch({
+        id: crypto.randomUUID(), mode: s.mode, teamA: s.a, teamB: s.b, target: t,
+        userId: state.user.id, userName: state.me?.name || state.user.email,
+      });
+    };
+    // Padrão: registrar o resultado final de uma vez (nada é salvo até confirmar).
     const start = h('button.btn.btn-primary.btn-xl.btn-block', {
       type: 'button', disabled: errors.length > 0,
+      onclick: () => {
+        const m = build();
+        if (!m) return;
+        fill(root, renderBoard(m, { draft: true, onBack: draw }));
+        window.scrollTo(0, 0);
+      },
+    }, icon('trophy'), 'Registrar resultado');
+    // Opcional: acompanhar o placar durante a partida (fica salvo "em andamento").
+    const live = h('button.btn.btn-outline.btn-block', {
+      type: 'button', disabled: errors.length > 0,
       onclick: async () => {
-        const t = toInt(target.value);
-        if (!Number.isInteger(t) || t < 100 || t > 100000) { err.textContent = 'Meta de pontos inválida.'; return; }
-        start.disabled = true;
-        const m = newMatch({
-          id: crypto.randomUUID(), mode: s.mode, teamA: s.a, teamB: s.b, target: t,
-          userId: state.user.id, userName: state.me?.name || state.user.email,
-        });
+        const m = build();
+        if (!m) return;
+        live.disabled = true;
         try {
           await saveMatch(m);
           toast('Partida iniciada. Boa sorte!', 'success');
           location.replace(`#/placar/${m.id}`);
         } catch (ex) {
           err.textContent = `Não foi possível salvar: ${ex.message}`;
-          start.disabled = false;
+          live.disabled = false;
         }
       },
-    }, icon('cards'), 'Iniciar partida');
+    }, icon('cards'), 'Acompanhar placar durante a partida');
     return [header('Conferir participantes', s.mode === 'duplas' ? 'Duplas · 2 contra 2' : 'Trios · 3 contra 3'), progress(),
       h('div.review', teamBox('A', s.a), h('div.vs', 'vs'), teamBox('B', s.b)),
       h('label.field.target-field', h('span', `Meta de vitória (padrão ${fmtInt(DEFAULT_TARGET)})`), target),
-      err, h('div.sticky-actions', start)];
+      err, h('div.stack', start, live)];
   }
 
   function draw() {

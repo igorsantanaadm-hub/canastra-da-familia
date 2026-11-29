@@ -34,18 +34,18 @@ endereço normalmente como um site.
 1. **Início → Nova partida**.
 2. Escolha **Duplas** (2 contra 2) ou **Trios** (3 contra 3).
 3. Toque nos nomes da **Equipe A**, depois **Continuar**; faça o mesmo com a **Equipe B**.
-4. Confira os nomes (a meta padrão é 3.000 pontos) e toque **Iniciar partida**.
-5. No **placar**, digite o total de cada equipe — ou use o campo **"+ pts"** e **Somar** a cada rodada.
-   O placar é salvo sozinho.
-6. Para terminar:
-   * **Encerrar: vitória da Equipe X** — aparece quando alguém passa da meta.
-   * **Encerrar com empate** — aparece quando os pontos estão iguais.
-   * **Encerramento extraordinário** — terminar antes da meta (ganha quem tiver mais pontos);
+4. Confira os nomes (a meta padrão é 3.000 pontos) e toque **Registrar resultado**.
+5. Digite o **placar final** de cada equipe e escolha como terminou:
+   * **Registrar: vitória da Equipe X** — quando alguém passou da meta.
+   * **Registrar empate** — quando os pontos ficaram iguais.
+   * **Encerramento extraordinário** — terminou antes da meta (ganha quem tiver mais pontos);
      pode escrever o motivo.
-   * **Registrar desistência** — escolha a equipe que desistiu; a outra vence e o placar fica guardado.
-7. Confirme. Pronto! A partida aparece para toda a família.
+   * **Registrar desistência** — escolha a equipe que desistiu; a outra vence.
+6. Confirme. Pronto! A partida aparece para toda a família.
 
-Se precisar sair do placar, a partida fica em **Início → Em andamento** para continuar depois.
+Prefere anotar os pontos durante o jogo? Na conferência, toque em
+**Acompanhar placar durante a partida**: o placar fica salvo (com o campo **"+ pts" / Somar**
+para cada rodada) e a partida aparece em **Início → Em andamento** até ser encerrada.
 
 ## 4. Sem internet?
 
