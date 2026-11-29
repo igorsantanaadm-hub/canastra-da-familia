@@ -15,3 +15,11 @@ echo "$OUT" | grep "NOTICE:  OK"
 OKS=$(echo "$OUT" | grep -c "NOTICE:  OK" || true)
 if echo "$OUT" | grep -qE "FALHA|ERROR" || [ "$OKS" -lt 8 ]; then echo "$OUT"; echo "FALHOU"; exit 1; fi
 echo "SQL/RLS: $OKS cenários de segurança OK"
+
+# Fotos (Storage)
+psql -q -d $DB -f storage_stub.sql >/dev/null
+psql -q -d $DB -v ON_ERROR_STOP=1 -f ../../supabase/fotos.sql 2>/dev/null
+psql -q -d $DB -c "truncate auth.users cascade" >/dev/null 2>&1 || true
+FOUT=$(psql -q -d $DB -At -f fotos_test.sql 2>&1) || { echo "$FOUT"; echo "FALHOU (fotos)"; exit 1; }
+if echo "$FOUT" | grep -qE "FALHA|ERROR"; then echo "$FOUT"; echo "FALHOU (fotos)"; exit 1; fi
+echo "Fotos: $(echo "$FOUT" | grep -c 'OK') cenários OK"

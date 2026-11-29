@@ -24,6 +24,13 @@
 
 O script pode ser executado de novo sem apagar dados (ex.: após uma atualização do app).
 
+## 2b. Ativar as fotos de perfil
+
+No **SQL Editor**, em uma nova consulta, cole e execute o conteúdo de
+[`supabase/fotos.sql`](../supabase/fotos.sql). Isso cria o armazenamento público `fotos`
+e as regras: o admin envia a foto de qualquer participante; cada familiar, só a própria
+(no app: **Família → Conta → Sua foto**).
+
 ## 3. Configurar a autenticação
 
 Em **Authentication**:
@@ -116,7 +123,7 @@ Se ao usar aparecer erro 401 "Invalid JWT", abra as configurações da função 
 
 | Tarefa | Onde |
 |---|---|
-| Novo participante / editar / desativar | App → Família → Pessoas |
+| Novo participante / editar / desativar / foto | App → Família → Pessoas |
 | Ativar, desativar ou vincular conta | App → Família → Contas |
 | Redefinir senha de alguém | Painel Supabase → Authentication → Users → ⋯ → *Send password recovery* (requer SMTP) ou exclua e recrie a conta |
 | Corrigir / excluir partida | App → Partidas → abrir partida → Corrigir / Excluir |

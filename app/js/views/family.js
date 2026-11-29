@@ -10,6 +10,36 @@ import { exportMatchesCsv, exportRankingCsv, downloadBackup, readBackupFile, res
 import { rankingRows } from './ranking.js';
 import { logout, setNewPassword } from '../auth.js';
 import { getTheme, setTheme } from '../theme.js';
+import { pickImage, uploadPhoto, setMyPhoto } from '../photo.js';
+
+/** Bloco de foto: avatar + "Enviar foto" + "Remover". onChange(url|null) é chamado após o envio. */
+function photoPicker(p, onChange) {
+  let current = { ...p };
+  const preview = h('span.photo-preview', avatar(current, 'xl'));
+  const err = h('p.form-error');
+  const removeBtn = h('button.btn.btn-ghost.btn-sm', { type: 'button', hidden: !current.photo_url }, 'Remover foto');
+  const sendBtn = h('button.btn.btn-outline.btn-sm', { type: 'button', disabled: !navigator.onLine }, icon('upload'), current.photo_url ? 'Trocar foto' : 'Enviar foto');
+  const set = async (url) => {
+    await onChange(url);
+    current = { ...current, photo_url: url };
+    preview.replaceChildren(avatar(current, 'xl'));
+    removeBtn.hidden = !url;
+  };
+  const label = () => { sendBtn.replaceChildren(icon('upload'), current.photo_url ? 'Trocar foto' : 'Enviar foto'); };
+  sendBtn.addEventListener('click', async () => {
+    err.textContent = '';
+    const file = await pickImage();
+    if (!file) return;
+    busy(sendBtn, true, 'Enviando…');
+    try { await set(await uploadPhoto(p.id, file)); } catch (e) { err.textContent = e.message; } finally { busy(sendBtn, false); label(); }
+  });
+  removeBtn.addEventListener('click', async () => {
+    err.textContent = '';
+    try { await set(null); } catch (e) { err.textContent = e.message; }
+  });
+  return h('div.photo-picker', preview, h('div.photo-actions', sendBtn, removeBtn,
+    !navigator.onLine ? h('span.muted.small', 'Conecte-se à internet para enviar fotos.') : null), err);
+}
 
 export function render({ tab } = {}) {
   const admin = isAdmin();
@@ -44,7 +74,7 @@ function membros() {
 async function editParticipant(p = null) {
   const res = await modal((close) => {
     const name = h('input', { type: 'text', maxlength: 60, required: true, value: p?.name || '' });
-    const photo = h('input', { type: 'url', placeholder: 'https://… (opcional)', value: p?.photo_url || '' });
+    let photoUrl = p?.photo_url || null;
     const active = h('input', { type: 'checkbox', checked: p ? p.active : true });
     const err = h('p.form-error');
     const btn = h('button.btn.btn-primary', { type: 'submit' }, 'Salvar');
@@ -53,7 +83,6 @@ async function editParticipant(p = null) {
         e.preventDefault();
         const n = name.value.trim();
         if (!n) { err.textContent = 'Informe o nome.'; return; }
-        if (photo.value && !/^https:\/\//i.test(photo.value)) { err.textContent = 'A foto deve ser um endereço https://'; return; }
         const dup = state.participants.find((x) => x.id !== p?.id && x.name.trim().toLowerCase() === n.toLowerCase());
         if (dup) { err.textContent = 'Já existe um participante com esse nome.'; return; }
         if (p && p.active && !active.checked) {
@@ -62,7 +91,7 @@ async function editParticipant(p = null) {
         }
         busy(btn, true, 'Salvando…');
         try {
-          const row = await remote.saveParticipant({ id: p?.id, name: n, photo_url: photo.value.trim() || null, active: active.checked });
+          const row = await remote.saveParticipant({ id: p?.id, name: n, photo_url: photoUrl, active: active.checked });
           await db.put('participants', row);
           close(row);
         } catch (ex) {
@@ -71,7 +100,8 @@ async function editParticipant(p = null) {
       },
     },
     h('label.field', h('span', 'Nome'), name),
-    h('label.field', h('span', 'Foto (endereço da imagem)'), photo),
+    p ? h('div.field', h('span', 'Foto'), photoPicker(p, (url) => { photoUrl = url; }))
+      : h('p.muted.small', 'Depois de salvar, edite o participante para enviar a foto.'),
     h('label.check', active, 'Ativo (pode ser escolhido em novas partidas)'),
     err,
     h('div.modal-actions', h('button.btn.btn-ghost', { type: 'button', onclick: () => close(null) }, 'Cancelar'), btn));
@@ -254,6 +284,13 @@ function conta() {
     h('section.card', h('h2', 'Aparência'),
       h('div.segmented', [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, l]) =>
         h(`button${theme === k ? '.active' : ''}`, { type: 'button', onclick: (e) => { setTheme(k); for (const b of e.currentTarget.parentElement.children) b.classList.toggle('active', b === e.currentTarget); } }, l)))),
+    state.me ? h('section.card', h('h2', 'Sua foto'),
+      photoPicker(state.me, async (url) => {
+        await setMyPhoto(url);
+        await db.put('participants', { ...state.me, photo_url: url });
+        await reload();
+        toast(url ? 'Foto atualizada!' : 'Foto removida.', 'success');
+      })) : null,
     h('section.card', h('h2', 'Conta'),
       h('p', h('strong', state.me?.name || 'Sem participante vinculado')),
       h('p.muted', `${state.user?.email || ''} · ${isAdmin() ? 'Administrador' : 'Familiar'}`),

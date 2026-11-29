@@ -243,6 +243,9 @@ function check(name, cond, info = '') {
     check('8 participantes listados', (await page.locator('.member-card').count()) === 8);
     await shot('15-familia');
     await page.goto(base + '#/familia/conta');
+    await page.waitForSelector('.photo-picker');
+    check('bloco "Sua foto" exibido', await page.isVisible('button:has-text("Enviar foto")'));
+    await shot('15b-sua-foto');
     await page.click('.segmented button:has-text("Escuro")');
     await page.goto(base + '#/inicio');
     await page.waitForSelector('.hero');
