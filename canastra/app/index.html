@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Canastra da Família</title>
+  <meta name="description" content="Placar, ranking e histórico das partidas de canastra da família.">
+  <meta name="theme-color" content="#14523a">
+  <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Canastra">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Aplica o tema antes de desenhar a página (evita "piscar").
+    try { var t = localStorage.getItem('canastra-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div class="splash"><img src="icons/icon.svg" alt="" width="96" height="96"><p>Carregando…</p></div>
+  </div>
+  <noscript>Ative o JavaScript para usar o Canastra da Família.</noscript>
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
