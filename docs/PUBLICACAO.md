@@ -23,8 +23,9 @@ O site publicado é somente a pasta `app/`. Ele não tem etapa de build: basta s
 ## Publicar uma nova versão
 
 1. Altere os arquivos em `app/`.
-2. Em `app/sw.js`, aumente `VERSION` (ex.: `v1.0.1`). Isso faz os aparelhos baixarem a
-   nova versão; o app mostra **"Nova versão disponível — Atualizar"**.
+2. Não precisa mexer em `VERSION` no `app/sw.js`: a publicação troca automaticamente
+   pelo código do commit. Isso faz os aparelhos baixarem a nova versão; o app mostra
+   **"Nova versão disponível — Atualizar"**.
 3. Se criou um arquivo novo em `app/`, inclua-o na lista `ASSETS` do `sw.js`
    (o teste `npm test` acusa se esquecer).
 4. *Commit* e *push* na `main`.

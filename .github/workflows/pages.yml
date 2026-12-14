@@ -40,6 +40,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Nova versão do service worker a cada publicação: sem isso, celulares
+      # com o app instalado continuam usando os arquivos antigos do cache.
+      - name: Carimbar versão do service worker
+        run: |
+          sed -i "s/^const VERSION = .*/const VERSION = '${GITHUB_SHA::12}';/" app/sw.js
+          grep -q "const VERSION = '${GITHUB_SHA::12}';" app/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app

@@ -32,3 +32,10 @@ test('nenhuma chave secreta no código público', () => {
     assert.ok(!/service_role"\s*:/.test(src) && !/eyJ[^'"]*\.eyJ[^'"]*c2VydmljZV9yb2xl/.test(src), `${f} parece conter a chave service_role`);
   }
 });
+
+test('versão do service worker é carimbada na publicação', () => {
+  const sw = fs.readFileSync(path.join(APP, 'sw.js'), 'utf8');
+  assert.match(sw, /^const VERSION = '[^']*';$/m, 'sw.js precisa da linha "const VERSION = \'...\';" (o pages.yml a substitui)');
+  const wf = fs.readFileSync(path.resolve(APP, '../.github/workflows/pages.yml'), 'utf8');
+  assert.ok(wf.includes('const VERSION ='), 'pages.yml deve carimbar a versão do sw.js');
+});

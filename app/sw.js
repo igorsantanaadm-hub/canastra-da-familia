@@ -2,8 +2,10 @@
 // Guarda os arquivos do aplicativo para uso offline. Os dados (partidas)
 // ficam no IndexedDB e as chamadas ao Supabase nunca são armazenadas aqui.
 //
-// IMPORTANTE: ao publicar uma nova versão, altere VERSION.
-const VERSION = 'v1.2.0';
+// VERSION é trocada automaticamente na publicação (workflow pages.yml) pelo
+// código do commit, para que todo celular baixe a versão nova. Localmente
+// fica 'dev'.
+const VERSION = 'dev';
 const CACHE = `canastra-${VERSION}`;
 
 const ASSETS = [
