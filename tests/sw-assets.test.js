@@ -39,3 +39,14 @@ test('versão do service worker é carimbada na publicação', () => {
   const wf = fs.readFileSync(path.resolve(APP, '../.github/workflows/pages.yml'), 'utf8');
   assert.ok(wf.includes('const VERSION ='), 'pages.yml deve carimbar a versão do sw.js');
 });
+
+test('backup automático não expõe credenciais no repositório público', () => {
+  const root = path.resolve(import.meta.dirname, '..');
+  const wf = fs.readFileSync(path.join(root, '.github/workflows/backup.yml'), 'utf8');
+  const sh = fs.readFileSync(path.join(root, 'scripts/backup.sh'), 'utf8');
+  assert.match(wf, /secrets\.SUPABASE_DB_URL/);
+  assert.match(wf, /secrets\.BACKUP_DEPLOY_KEY/);
+  assert.doesNotMatch(wf + sh, /postgres(ql)?:\/\/[^$\s]/, 'URI do banco escrita no código');
+  assert.doesNotMatch(wf + sh, /BEGIN OPENSSH PRIVATE KEY/, 'chave privada no código');
+  assert.doesNotMatch(wf + sh, /set -x|--debug/, 'modo verboso pode vazar dados no log público');
+});

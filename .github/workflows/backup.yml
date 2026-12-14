@@ -1,0 +1,85 @@
+# Backup semanal COMPLETO do Supabase (banco, contas e fotos), gravado num repositório
+# PRIVADO separado. Roda aqui, no repositório público, onde os minutos do Actions são grátis;
+# o conteúdo nunca é salvo neste repositório nem aparece nos logs. Passo a passo: docs/BACKUP.md
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: '41 6 * * 0'   # domingos, 3h41 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # para reativar o próprio workflow (limite de 60 dias do GitHub)
+
+concurrency: backup
+
+env:
+  BACKUP_REPO: ${{ github.repository_owner }}/canastra-backup
+  SUPABASE_URL: https://dsyzfvxbvqkwqimlpsvn.supabase.co
+
+jobs:
+  backup:
+    # Nunca em forks: lá os secrets não existem e o backup não é deles.
+    if: github.repository == 'igorsantanaadm-hub/canastra-da-familia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir configuração
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::Faltam os secrets SUPABASE_DB_URL e/ou BACKUP_DEPLOY_KEY (veja docs/BACKUP.md)."
+            exit 1
+          fi
+          # Esconde a senha do banco nos logs mesmo se aparecer fora da URL completa.
+          pw=$(python3 -c 'import sys,urllib.parse as u; print(u.unquote(u.urlsplit(sys.argv[1]).password or ""))' "$DB_URL")
+          [ -n "$pw" ] && echo "::add-mask::$pw"
+          true
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Baixar o repositório de backup
+        env:
+          DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/backup_key
+          chmod 600 ~/.ssh/backup_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          echo "GIT_SSH_COMMAND=ssh -i $HOME/.ssh/backup_key -o IdentitiesOnly=yes" >> "$GITHUB_ENV"
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/backup_key -o IdentitiesOnly=yes"
+          git clone -q --depth 1 "git@github.com:$BACKUP_REPO.git" backup
+          git -C backup checkout -q -B main
+
+      - name: Gerar o backup
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DEST: backup
+        run: bash scripts/backup.sh
+
+      - name: Enviar ao repositório de backup
+        run: |
+          cp docs/BACKUP.md backup/LEIAME.md
+          cd backup
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nada mudou desde o último backup."
+          else
+            git -c user.name="Backup automático" -c user.email="actions@users.noreply.github.com" \
+              commit -q -m "Backup $(date -u +%F)"
+            git push -q origin main
+            echo "Backup enviado."
+          fi
+
+      - name: Manter o agendamento ativo
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/backup.yml/enable"

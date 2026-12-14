@@ -145,6 +145,7 @@ Se ao usar aparecer erro 401 "Invalid JWT", abra as configurações da função 
 | Corrigir / excluir partida | App → Partidas → abrir partida → Corrigir / Excluir |
 | Conflitos de sincronização | App → Família → Contas (topo da tela) |
 | Backup / restauração | App → Família → Dados |
+| Backup automático semanal (completo) | [BACKUP.md](BACKUP.md) |
 
 ## 8. Conferir a segurança
 
