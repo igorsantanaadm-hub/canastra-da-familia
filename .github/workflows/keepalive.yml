@@ -1,6 +1,8 @@
 # Mantém o projeto Supabase (plano gratuito) ativo: o Supabase pausa projetos
 # sem uso por ~7 dias. Duas vezes por semana este workflow faz uma consulta
 # mínima (função public.ping, que não lê nenhum dado da família).
+# O GitHub desativa workflows agendados em repositórios sem commits há 60 dias;
+# por isso cada execução também reativa este workflow, zerando essa contagem.
 name: Supabase keep-alive
 
 on:
@@ -10,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: write   # para reativar o próprio workflow (limite de 60 dias do GitHub)
 
 jobs:
   ping:
@@ -30,3 +33,9 @@ jobs:
           done
           echo "::error::Supabase não respondeu. Se o projeto estiver pausado, abra o painel do Supabase e clique em Restore."
           exit 1
+
+      - name: Manter o agendamento ativo
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"

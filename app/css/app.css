@@ -309,6 +309,10 @@ textarea { resize: vertical; min-height: 80px; }
 .stat-label { font-size: .8rem; color: var(--text-muted); font-weight: 600; }
 .stat-value { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .stat-sub { font-size: .78rem; color: var(--text-muted); }
+.vde { font-weight: 700; }
+.vde-w { color: var(--ok); }
+.vde-l { color: var(--danger); }
+.vde-d { color: var(--text-muted); }
 .new-match-btn { background: linear-gradient(180deg, #1d7a55, #0f4a33); border: 1px solid rgba(226, 189, 90, .55); box-shadow: 0 6px 18px rgba(15, 74, 51, .35); }
 .new-match-btn .icon { color: var(--gold-300); width: 26px; height: 26px; }
 .shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

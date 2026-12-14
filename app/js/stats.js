@@ -98,8 +98,12 @@ export function generalStats(matches, participants, { minTeamGames = 3 } = {}) {
     highest: null, // { score, match, side }
     longestStreak: null, // { participant, streak }
     mostWins: null, // linha de individualStats
-    bestTeam: null, // linha de teamStats
+    bestTeam: null, // linha de teamStats (qualquer modalidade)
+    bestDupla: null, // linha de teamStats (só duplas)
+    bestTrio: null, // linha de teamStats (só trios)
+    avgPoints: 0, // média de pontos por equipe em cada partida
   };
+  let pointsSum = 0;
   for (const m of fin) {
     if (m.winner) out.decided += 1; else out.draws += 1;
     if (m.result_type === 'normal') out.normal += 1;
@@ -108,12 +112,14 @@ export function generalStats(matches, participants, { minTeamGames = 3 } = {}) {
     out[m.mode] += 1;
     for (const side of ['A', 'B']) {
       const score = side === 'A' ? m.score_a : m.score_b;
+      pointsSum += score;
       if (!out.highest || score > out.highest.score) out.highest = { score, match: m, side };
     }
   }
   // Total de vitórias = total de derrotas = partidas com vencedor.
   out.wins = out.decided;
   out.losses = out.decided;
+  out.avgPoints = fin.length ? pointsSum / (fin.length * 2) : 0;
 
   const ind = individualStats(fin, participants).filter((r) => r.games > 0);
   if (ind.length) {
@@ -122,7 +128,10 @@ export function generalStats(matches, participants, { minTeamGames = 3 } = {}) {
     if (s.bestStreak > 0) out.longestStreak = { participant: s.participant, streak: s.bestStreak };
   }
   const teams = teamStats(fin).filter((t) => t.games >= minTeamGames);
-  if (teams.length) out.bestTeam = teams.sort(SORTS.performance)[0];
+  if (teams.length) out.bestTeam = [...teams].sort(SORTS.performance)[0];
+  const best = (mode) => teams.filter((t) => t.mode === mode).sort(SORTS.performance)[0] || null;
+  out.bestDupla = best('duplas');
+  out.bestTrio = best('trios');
   return out;
 }
 

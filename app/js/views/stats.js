@@ -3,7 +3,7 @@ import { h, icon, avatar, emptyState } from '../ui.js';
 import { state, liveMatches, participant } from '../store.js';
 import { generalStats, individualStats, headToHead, SORTS } from '../stats.js';
 import { statTile, barList, matchCard, teamNames, teamRow } from '../components.js';
-import { fmtPct, monthKey, monthLabel, dayKey } from '../format.js';
+import { fmtPct, fmtNum, monthKey, monthLabel, dayKey } from '../format.js';
 import { fmtInt, isFinished, teamKey } from '../rules.js';
 import { printStats } from '../export.js';
 
@@ -49,16 +49,17 @@ function general() {
   return h('div.stack-lg',
     h('div.stat-grid.stat-grid-4',
       statTile('Partidas', fmtInt(g.total), `${fmtInt(g.duplas)} duplas · ${fmtInt(g.trios)} trios`),
-      statTile('Vitórias', fmtInt(g.wins), `${fmtInt(g.normal)} normais`),
-      statTile('Derrotas', fmtInt(g.losses)),
+      statTile('Com vencedor', fmtInt(g.decided), `${fmtInt(g.normal)} normais`),
       statTile('Empates', fmtInt(g.draws)),
       statTile('Desistências', fmtInt(g.forfeits), 'contadas à parte'),
-      statTile('Encerramentos extraordinários', fmtInt(g.extraordinary), 'inclui empates')),
+      statTile('Encerramentos extraordinários', fmtInt(g.extraordinary), 'inclui empates'),
+      statTile('Pontuação média', fmtNum(g.avgPoints), 'por equipe em cada partida')),
     h('div.highlight-grid',
       highlight('trophy', 'Mais vitórias', g.mostWins ? [avatar(g.mostWins.participant, 'sm'), h('strong', g.mostWins.participant.name)] : '—', g.mostWins ? `${fmtInt(g.mostWins.wins)} vitórias` : ''),
       highlight('chart', 'Maior pontuação', hi ? h('strong', fmtInt(hi.score)) : '—', hi ? `${teamNames(hi.side === 'A' ? hi.match.team_a : hi.match.team_b, { short: true })} · ${monthLabel(dayKey(hi.match.ended_at).slice(0, 7))}` : ''),
       highlight('refresh', 'Maior sequência de vitórias', g.longestStreak ? [avatar(g.longestStreak.participant, 'sm'), h('strong', g.longestStreak.participant.name)] : '—', g.longestStreak ? `${g.longestStreak.streak} seguidas` : ''),
-      highlight('users', 'Melhor dupla/trio (mín. 3 partidas)', g.bestTeam ? [teamRow(g.bestTeam.ids, 'xs'), h('strong', teamNames(g.bestTeam.ids, { short: true }))] : '—', g.bestTeam ? `${fmtPct(g.bestTeam.performance)} de aproveitamento em ${g.bestTeam.games}` : 'Ainda sem equipes com 3 partidas')),
+      bestTeamHighlight('Melhor dupla (mín. 3 partidas)', g.bestDupla, 'Ainda sem duplas com 3 partidas'),
+      bestTeamHighlight('Melhor trio (mín. 3 partidas)', g.bestTrio, 'Ainda sem trios com 3 partidas')),
     h('section.card', h('h2', 'Vitórias por participante'), barList(winsChart)),
     perfChart.length ? h('section.card', h('h2', 'Aproveitamento (mín. 3 partidas)'), barList(perfChart, { format: fmtPct, max: 100 })) : null,
     h('section.card', h('h2', 'Partidas por mês'),
@@ -67,6 +68,11 @@ function general() {
           h('span.col-value', counts.get(k) || ''),
           h('span.col-bar', { style: { height: `${(counts.get(k) / maxMonth) * 100}%` } }),
           h('span.col-label', monthLabel(k)))))));
+}
+
+function bestTeamHighlight(label, t, emptyText) {
+  return highlight('users', label, t ? [teamRow(t.ids, 'xs'), h('strong', teamNames(t.ids, { short: true }))] : '—',
+    t ? `${fmtPct(t.performance)} de aproveitamento em ${t.games}` : emptyText);
 }
 
 function highlight(ic, label, value, sub) {

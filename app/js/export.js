@@ -85,12 +85,14 @@ export function printStats() {
   const teams = teamStats(matches).filter((t) => t.games).sort(SORTS.performance).slice(0, 15);
   printReport('Estatísticas da família', `${g.total} partidas finalizadas`, h('div',
     table(['Indicador', 'Valor'], [
-      ['Partidas', g.total], ['Vitórias / derrotas', `${g.wins} / ${g.losses}`], ['Empates', g.draws],
+      ['Partidas', g.total], ['Com vencedor', g.decided], ['Empates', g.draws],
       ['Vitórias normais', g.normal], ['Desistências', g.forfeits], ['Encerramentos extraordinários', g.extraordinary],
+      ['Pontuação média (por equipe)', fmtNum(g.avgPoints)],
       ['Maior pontuação', g.highest ? `${fmtInt(g.highest.score)} (${names(g.highest.side === 'A' ? g.highest.match.team_a : g.highest.match.team_b)})` : '—'],
       ['Maior sequência', g.longestStreak ? `${g.longestStreak.participant.name} (${g.longestStreak.streak})` : '—'],
       ['Mais vitórias', g.mostWins ? `${g.mostWins.participant.name} (${g.mostWins.wins})` : '—'],
-      ['Melhor equipe (mín. 3)', g.bestTeam ? `${names(g.bestTeam.ids)} (${fmtPct(g.bestTeam.performance)})` : '—'],
+      ['Melhor dupla (mín. 3)', g.bestDupla ? `${names(g.bestDupla.ids)} (${fmtPct(g.bestDupla.performance)})` : '—'],
+      ['Melhor trio (mín. 3)', g.bestTrio ? `${names(g.bestTrio.ids)} (${fmtPct(g.bestTrio.performance)})` : '—'],
     ]),
     h('h2', 'Individual'),
     table(['Participante', 'J', 'V', 'D', 'E', 'V. normais', 'V. desist.', '% Vit.', 'Aprov.', 'Pontos', 'Média', 'Maior', 'Seq. máx.'],

@@ -60,6 +60,20 @@ test('estatísticas gerais', () => {
   assert.equal(g.highest.score, 3200);
   assert.equal(g.mostWins.id, 'igor');
   assert.ok(g.bestTeam);
+  assert.equal(g.decided, 4);
+  assert.equal(g.avgPoints, 17550 / 10); // pontos de todas as equipes / (partidas × 2)
+  assert.deepEqual(g.bestDupla.ids, ['gi', 'igor']);
+  assert.equal(g.bestTrio, null); // nenhum trio com 3 partidas
+  const g1 = generalStats(matches, people, { minTeamGames: 1 });
+  assert.equal(g1.bestTrio.mode, 'trios');
+  assert.equal(g1.bestDupla.mode, 'duplas');
+});
+
+test('estatísticas gerais sem partidas', () => {
+  const g = generalStats([], people);
+  assert.equal(g.avgPoints, 0);
+  assert.equal(g.bestDupla, null);
+  assert.equal(g.bestTrio, null);
 });
 
 test('confronto direto', () => {

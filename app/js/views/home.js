@@ -18,7 +18,10 @@ export function render() {
       h('div.hero-text', h('p.hero-greet', `${greeting()},`), h('h1', `${name}!`))),
     h('div.stat-grid',
       statTile('Partidas da família', fmtInt(finished.length)),
-      me ? statTile('Suas vitórias', fmtInt(mine?.wins || 0), mine?.games ? plural(mine.games, 'partida jogada', 'partidas jogadas') : 'Nenhuma partida ainda')
+      me ? statTile('Suas partidas', fmtInt(mine?.games || 0), mine?.games
+        ? h('span.vde', { 'aria-label': `${plural(mine.wins, 'vitória', 'vitórias')}, ${plural(mine.losses, 'derrota', 'derrotas')}, ${plural(mine.draws, 'empate', 'empates')}` },
+          h('span.vde-w', `${fmtInt(mine.wins)}V`), ' · ', h('span.vde-l', `${fmtInt(mine.losses)}D`), ' · ', h('span.vde-d', `${fmtInt(mine.draws)}E`))
+        : 'Nenhuma partida ainda')
         : statTile('Vitórias registradas', fmtInt(finished.filter((m) => m.winner).length))),
     h('a.btn.btn-primary.btn-xl.btn-block.new-match-btn', { href: '#/nova' }, icon('plus'), 'Nova partida'),
     ongoing.length ? [
